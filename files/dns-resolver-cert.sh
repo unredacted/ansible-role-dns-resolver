@@ -67,13 +67,31 @@ issued_names_match() {
   [ "$have" = "$want" ]
 }
 
-# Get a new certificate when the names changed, otherwise renew if due.
+# True if lego's certificate has the configured key type. lego's renew only
+# applies a new key type at the next due renewal, so a change needs a new order.
+issued_key_type_matches() {
+  [ -s "$issued_crt" ] || return 1
+  local want
+  case "$ACME_KEY_TYPE" in
+    ec256) want='NIST CURVE: P-256' ;;
+    ec384) want='NIST CURVE: P-384' ;;
+    rsa*) want="Public-Key: (${ACME_KEY_TYPE#rsa} bit)" ;;
+    *) return 0 ;;
+  esac
+  grep -qF "$want" <<< "$(openssl x509 -in "$issued_crt" -noout -text 2>/dev/null)"
+}
+
+# Get a new certificate when the names or the key type changed, otherwise
+# renew if due.
 obtain() {
-  if issued_names_match; then
-    lego_cmd renew --days "${RENEW_DAYS:-30}" --no-random-sleep
-  else
+  if ! issued_names_match; then
     log "getting a certificate for ${names[*]}"
     lego_cmd run
+  elif ! issued_key_type_matches; then
+    log "getting a $ACME_KEY_TYPE certificate for ${names[*]} (the key type changed)"
+    lego_cmd run
+  else
+    lego_cmd renew --days "${RENEW_DAYS:-30}" --no-random-sleep
   fi
 }
 

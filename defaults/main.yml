@@ -247,7 +247,10 @@ dns_resolver_acme_env: {}
 #                and DNS:Edit on the zone that holds the challenge records.
 # The role installs it and sets EXEC_PATH. Empty: no hook.
 dns_resolver_acme_exec_hook: ""
-dns_resolver_acme_key_type: ec256
+# lego's --key-type. P-384 (ec384): the NSA's December 2026 advisory asks for
+# P-384 or stronger, and Let's Encrypt issues nothing above it. A server whose
+# certificate has another key type gets a new certificate on the next sync.
+dns_resolver_acme_key_type: ec384
 # Resolvers lego asks to see the challenge record. Empty uses the system's.
 dns_resolver_acme_dns_resolvers: []
 dns_resolver_acme_renew_days: 30
