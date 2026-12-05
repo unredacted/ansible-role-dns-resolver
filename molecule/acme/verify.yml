@@ -24,6 +24,46 @@
           - "'dns_resolver_tls_acme_renew_success 1' in observed.start.metrics"
         quiet: true
 
+    - name: Read the issued certificate's key
+      ansible.builtin.command: openssl x509 -in /var/lib/lego/certificates/dns1.example.net.crt -noout -text
+      register: issued_text
+      changed_when: false
+
+    - name: Check that the default key type is P-384
+      ansible.builtin.assert:
+        that:
+          - "'NIST CURVE: P-384' in issued_text.stdout"
+        quiet: true
+
+    # 1b. A changed key type gets a new certificate at once, not at the next
+    #     due renewal; changing it back does the same.
+    - name: Sync with another key type
+      ansible.builtin.command: "{{ cert }} sync"
+      environment:
+        ACME_KEY_TYPE: ec256
+      changed_when: true
+
+    - name: Read the certificate after the key-type change
+      ansible.builtin.command: openssl x509 -in /var/lib/lego/certificates/dns1.example.net.crt -noout -text
+      register: switched_text
+      changed_when: false
+
+    - name: Sync back to the default key type
+      ansible.builtin.command: "{{ cert }} sync"
+      changed_when: true
+
+    - name: Read the certificate after switching back
+      ansible.builtin.command: openssl x509 -in /var/lib/lego/certificates/dns1.example.net.crt -noout -text
+      register: back_text
+      changed_when: false
+
+    - name: Check that both key-type changes took a new certificate
+      ansible.builtin.assert:
+        that:
+          - "'NIST CURVE: P-256' in switched_text.stdout"
+          - "'NIST CURVE: P-384' in back_text.stdout"
+        quiet: true
+
     # 2. A forced renewal is installed, Hickory restarts, and the new
     #    certificate is served.
     - name: Force a renewal
