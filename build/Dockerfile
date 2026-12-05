@@ -1,7 +1,7 @@
 # Build environment for the release binaries.
 # The Rust image is the official Debian 13 (trixie) variant, pinned by digest.
 # Dependabot proposes new versions.
-FROM rust:1.100.0-slim-trixie@sha256:6f14b2b4b278ec0d50aa1d69541c304ce0f95e0f6268487aa9924af1c2e9aebe
+FROM rust:1.100.0-slim-trixie@sha256:24516ae4487ab804e3db145c93f7240e58e225587ab9b7c62ea31a218727bf67
 
 ENV DEBIAN_FRONTEND=noninteractive \
     CARGO_TERM_COLOR=never \
